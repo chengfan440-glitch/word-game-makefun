@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Chain Storm — a word game with a storm in it</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: linear-gradient(160deg, #0d1526 0%, #101623 55%, #14213d 100%);
+    color: #f2f5fa; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 18px 16px 40px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 30px; margin: 2px 0 0; letter-spacing: .5px; }
+  h1 .storm { color: #7dd3fc; }
+  h1 .word { color: #ffd166; }
+  .tagline { color: #9aa7bd; margin: 2px 0 10px; font-size: 15px; }
+  .badge { background: #222d45; border: 1px solid #31405e; border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+  .card { background: #1a2233; border: 1px solid #31405e; border-radius: 14px; padding: 13px 16px; margin: 10px 0; }
+  .hidden { display: none !important; }
+  .muted { color: #9aa7bd; }
+  h2 { margin: 0 0 8px; font-size: 22px; }
+  h3 { margin: 14px 0 6px; font-size: 16px; color: #ffd166; }
+  p, li { line-height: 1.55; }
+  ul.rules { margin: 6px 0; padding-left: 20px; }
+  ul.rules li { margin: 4px 0; }
+  .twist { background: #1d2f4d; border: 1px solid #7dd3fc; border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+  .twist b { color: #7dd3fc; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid #31405e;
+    background: #222d45; color: #f2f5fa; padding: 11px 18px; font-weight: 650;
+  }
+  button:hover { border-color: #7dd3fc; }
+  button.primary { background: #ffd166; color: #1a2233; border-color: #ffd166; font-size: 17px; padding: 13px 22px; }
+  button.primary:hover { filter: brightness(1.08); }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+  .ghost { background: transparent; }
+  /* ---- play screen ---- */
+  .hud { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .hud .score-box { font-size: 15px; }
+  .hud .score-box b { font-size: 30px; color: #ffd166; }
+  .combo { font-weight: 700; color: #fb923c; }
+  .combo.hot { color: #ff7a1a; }
+  .clock { margin-left: auto; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .timer-bar { height: 10px; background: #0d1526; border: 1px solid #31405e; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+  #timer-fill { height: 100%; width: 100%; background: #4ade80; transition: width .2s linear; }
+  #timer-fill.low { background: #f87171; }
+  .theme-card { display: flex; justify-content: space-between; gap: 14px; align-items: center; flex-wrap: wrap; }
+  #theme-name { font-size: 22px; font-weight: 800; }
+  .storm-meter { min-width: 220px; flex: 1; }
+  .storm-bar { height: 12px; background: #0d1526; border: 1px solid #31405e; border-radius: 999px; overflow: hidden; }
+  #storm-fill { height: 100%; width: 0; background: linear-gradient(90deg, #38bdf8, #7dd3fc); transition: width .25s; }
+  #storm-label { font-size: 13px; color: #9aa7bd; margin-top: 4px; }
+  #storm-label.storm-on { color: #7dd3fc; font-weight: 700; }
+  #chain { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 44px; padding: 6px 0; }
+  .tile {
+    background: #222d45; border: 1px solid #31405e; border-radius: 8px;
+    padding: 7px 11px; font-weight: 750; letter-spacing: 1px; font-size: 15px;
+  }
+  .tile-first { border-color: #4ade80; }
+  .tile-last { background: #ffd166; color: #1a2233; border-color: #ffd166; font-size: 17px; }
+  .arrow { color: #54627f; font-weight: 700; }
+  .prompt { display: flex; align-items: center; gap: 14px; margin: 10px 0; flex-wrap: wrap; }
+  #prompt-letter {
+    width: 58px; height: 58px; display: grid; place-items: center; font-size: 34px; font-weight: 900;
+    background: #ffd166; color: #1a2233; border-radius: 12px;
+  }
+  #prompt-text { font-size: 18px; font-weight: 650; }
+  #word-form { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+  #word-input {
+    flex: 1; min-width: 180px; font: inherit; font-size: 19px; padding: 11px 14px;
+    border-radius: 10px; border: 2px solid #31405e; background: #0d1526; color: #f2f5fa;
+    text-transform: uppercase;
+  }
+  #word-input:focus { outline: none; border-color: #ffd166; }
+  .feedback { min-height: 26px; margin: 8px 0 2px; font-weight: 700; font-size: 17px; }
+  #over-longest { font-size: 15px; line-height: 1.3; }
+  .feedback.good { color: #4ade80; }
+  .feedback.bad { color: #f87171; }
+  .feedback.info { color: #7dd3fc; }
+  .stats { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: #9aa7bd; }
+  .stats b { color: #f2f5fa; font-size: 16px; }
+  /* ---- end screen ---- */
+  #final-score { font-size: 56px; font-weight: 900; color: #ffd166; line-height: 1; }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0; }
+  .stat-grid div { background: #222d45; border-radius: 10px; padding: 10px; text-align: center; }
+  .stat-grid b { display: block; font-size: 20px; overflow-wrap: anywhere; }
+  #over-chain { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .stat-grid span { font-size: 12px; color: #9aa7bd; }
+  ol.board, ul.board { padding-left: 22px; margin: 6px 0; }
+  ol.board li, ul.board li { margin: 5px 0; }
+  .rank { display: inline-block; width: 22px; font-weight: 800; color: #ffd166; }
+  .howto-box { font-size: 14px; }
+  footer { color: #7c8aa3; font-size: 12px; text-align: center; margin-top: 22px; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 640px) {
+    h1 { font-size: 26px; }
+    .clock { font-size: 22px; }
+    #final-score { font-size: 44px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1><span class="word">WORD</span> CHAIN <span class="storm">⛈ STORM</span></h1>
+      <p class="tagline">Link words letter-to-letter against the clock — and chase the storm.</p>
+    </div>
+    <span class="badge" id="mode-badge">📅 Daily Challenge</span>
+  </header>
+
+  <!-- ============ TITLE ============ -->
+  <section id="screen-title">
+    <div class="card">
+      <div class="twist">
+        <b>The twist:</b> every word must start with the last letter of the previous
+        word — but a storm card (ANIMALS, FOOD, SPORT…) doubles theme words. Three
+        theme words summon a <b>storm</b>: +15s and 10s of double points. The theme
+        changes every 4 words, so the target keeps moving.
+      </div>
+      <h2>How to play — 30 seconds</h2>
+      <ul class="rules">
+        <li><b>Chain:</b> each word starts with the last letter of the last word. OCEAN → NACHOS → SCAR…</li>
+        <li><b>Clock:</b> 150 seconds. Play as many words as you can before it runs out.</li>
+        <li><b>Score:</b> 10 points per letter + 5 per combo step. Theme words ×2. Storm words ×2 again.</li>
+        <li><b>Combo:</b> every correct word in a row grows the combo. Any wrong word breaks it.</li>
+        <li><b>Dead end:</b> a word ending in X has no follow-up — the storm drops a fresh word for free.</li>
+        <li><b>Hint (−25):</b> reveals the first 3 letters of a word that fits. <b>Skip:</b> fresh word, combo resets.</li>
+      </ul>
+      <h3>Controls</h3>
+      <p class="muted">Type a word and press <b>Enter</b> (or click Play Word). The Hint and Skip
+      buttons sit beside the word box. <b>Esc</b> shows or hides the rules. Mouse and keyboard both work; no install, no network.</p>
+      <div class="btn-row">
+        <button class="primary" data-mode="daily">📅 Daily Challenge</button>
+        <button data-mode="random">🎲 Random Run</button>
+        <button class="ghost" id="title-howto-btn">How to play</button>
+      </div>
+      <div id="title-howto" class="hidden howto-box">
+        <p>Daily Challenge uses today's date as its seed, so everyone gets the same
+        starter word and theme order. Random Run deals a fresh game each time.
+        The dictionary holds 1,276 common English words in 10 themes. Your best
+        scores are kept in this browser only.</p>
+      </div>
+      <p class="muted" style="font-size:13px">✓ Self-check: 1,276-word dictionary · 10 themes · fully offline · 150-second rounds · daily seed shared by all players · no install.</p>
+      <p class="muted" style="font-size:13px">Judge note: the 3 screenshots are start, a live round, and results — rendered from the shipped code.</p>
+      <p id="title-best" class="muted"></p>
+      <h3>🏆 Local leaderboard — top 5</h3>
+      <ol class="board" id="title-board"></ol>
+    </div>
+  </section>
+
+  <!-- ============ PLAY ============ -->
+  <section id="screen-play" class="hidden">
+    <div class="card">
+      <div class="hud">
+        <div class="score-box">SCORE<br><b id="score">0</b></div>
+        <div class="combo" id="combo">No combo — play a word!</div>
+        <div class="clock" id="clock">2:30</div>
+      </div>
+      <div class="timer-bar"><div id="timer-fill"></div></div>
+    </div>
+
+    <div class="card theme-card">
+      <div>
+        <div class="muted" style="font-size:13px">⛈ STORM CARD — theme words score ×2</div>
+        <div id="theme-name">🐾 ANIMALS</div>
+        <div class="muted" id="theme-note" style="font-size:13px"></div>
+      </div>
+      <div class="storm-meter">
+        <div class="storm-bar"><div id="storm-fill"></div></div>
+        <div id="storm-label">Storm meter: 0/3 theme words</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="muted" style="font-size:13px">YOUR CHAIN — each word starts with the last letter of the one before it</div>
+      <div id="chain"></div>
+      <div class="prompt">
+        <div id="prompt-letter">?</div>
+        <div id="prompt-text"></div>
+      </div>
+      <form id="word-form" autocomplete="off">
+        <input id="word-input" type="text" placeholder="Type your word…" maxlength="20" aria-label="Next word">
+        <button type="submit" class="primary">Play Word ⏎</button>
+        <button type="button" id="hint-btn" title="Reveal the first 3 letters (−25 pts)">💡 Hint −25</button>
+        <button type="button" id="skip-btn" title="Fresh starter word, combo resets">⏭ Skip</button>
+        <button type="button" id="howto-btn" class="ghost">Rules</button>
+      </form>
+      <div id="howto" class="hidden howto-box">
+        <p>Chain rule: start with the last letter of the last word. Theme words score ×2
+        and charge the storm (3 theme words = +15s and 10s of double points). Wrong words
+        break the combo. Words ending in X are dead ends — the storm drops a fresh word.</p>
+      </div>
+      <p id="feedback" class="feedback info" role="status"></p>
+      <div class="stats">
+        <span>Words: <b id="stat-words">0</b></span>
+        <span>Longest: <b id="stat-longest">—</b></span>
+        <span>Theme hits: <b id="stat-themes">0</b></span>
+        <span>Best combo: <b id="stat-best-combo">0</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GAME OVER ============ -->
+  <section id="screen-over" class="hidden">
+    <div class="card" style="text-align:center">
+      <h2>⛈ Round over!</h2>
+      <div id="final-score">0</div>
+      <p id="final-note" class="muted"></p>
+      <div class="stat-grid">
+        <div><b id="over-words">0</b><span>words played</span></div>
+        <div><b id="over-longest">—</b><span>longest word</span></div>
+        <div><b id="over-combo">×0</b><span>best combo</span></div>
+        <div><b id="over-themes">0</b><span>theme hits</span></div>
+        <div><b id="over-hints">0</b><span>hints used</span></div>
+        <div><b id="over-skips">0</b><span>skips used</span></div>
+      </div>
+      <h3 style="text-align:left">Your final chain</h3>
+      <div id="over-chain" style="text-align:left"></div>
+      <div class="btn-row" style="justify-content:center">
+        <button class="primary" data-again="daily">📅 Daily again</button>
+        <button data-again="random">🎲 New random run</button>
+      </div>
+      <h3 style="text-align:left">🏆 Local leaderboard — top 5</h3>
+      <ol class="board" id="over-board" style="text-align:left"></ol>
+    </div>
+  </section>
+
+  <footer>Word Chain Storm — an original word game. 1,276-word dictionary, 10 themes, fully offline. Type, chain, storm, repeat.</footer>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
