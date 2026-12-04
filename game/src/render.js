@@ -22,7 +22,9 @@ function chainHtml(game) {
   return game.chain.map((word, i) => {
     const last = i === game.chain.length - 1;
     const first = i === 0;
-    return `<span class="tile${last ? ' tile-last' : ''}${first ? ' tile-first' : ''}">${word.toUpperCase()}</span>${last ? '' : '<span class="arrow">→</span>'}`;
+    const themed = game.chainTheme ? game.chainTheme[i] : false;
+    const cls = `tile${last ? ' tile-last' : ''}${first ? ' tile-first' : ''}${themed && !last ? ' tile-theme' : ''}`;
+    return `<span class="${cls}">${word.toUpperCase()}</span>${last ? '' : '<span class="arrow">→</span>'}`;
   }).join('');
 }
 
@@ -50,6 +52,10 @@ export function renderPlay(ui, game) {
     ? `⛈️ STORM! Double points — ${Math.ceil(game.stormTimeLeft)}s left`
     : `Storm meter: ${game.storm}/3 theme words`;
   ui.stormLabel.classList.toggle('storm-on', game.stormTimeLeft > 0);
+  ui.stormBanner.classList.toggle('hidden', game.stormTimeLeft <= 0);
+  if (game.stormTimeLeft > 0) {
+    ui.stormBanner.textContent = `⛈ STORM RAGING — everything scores ×2! ${Math.ceil(game.stormTimeLeft)}s left`;
+  }
   ui.chain.innerHTML = chainHtml(game);
   const letter = requiredLetter(game).toUpperCase();
   ui.promptLetter.textContent = letter;
@@ -59,6 +65,7 @@ export function renderPlay(ui, game) {
   ui.statWords.textContent = s.words;
   ui.statLongest.textContent = s.longest.toUpperCase();
   ui.statThemes.textContent = s.themeHits;
+  ui.statStorms.textContent = s.storms;
   ui.statBestCombo.textContent = s.bestCombo;
   ui.modeBadge.textContent = game.mode === 'daily' ? '📅 Daily Challenge' : '🎲 Random Run';
 }

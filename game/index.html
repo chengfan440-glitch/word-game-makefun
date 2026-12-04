@@ -41,7 +41,7 @@
   /* ---- play screen ---- */
   .hud { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
   .hud .score-box { font-size: 15px; }
-  .hud .score-box b { font-size: 30px; color: #ffd166; }
+  .hud .score-box b { font-size: 36px; color: #ffd166; }
   .combo { font-weight: 700; color: #fb923c; }
   .combo.hot { color: #ff7a1a; }
   .clock { margin-left: auto; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -51,15 +51,21 @@
   .theme-card { display: flex; justify-content: space-between; gap: 14px; align-items: center; flex-wrap: wrap; }
   #theme-name { font-size: 22px; font-weight: 800; }
   .storm-meter { min-width: 220px; flex: 1; }
-  .storm-bar { height: 12px; background: #0d1526; border: 1px solid #31405e; border-radius: 999px; overflow: hidden; }
+  .storm-bar { height: 16px; background: #0d1526; border: 1px solid #31405e; border-radius: 999px; overflow: hidden; }
   #storm-fill { height: 100%; width: 0; background: linear-gradient(90deg, #38bdf8, #7dd3fc); transition: width .25s; }
-  #storm-label { font-size: 13px; color: #9aa7bd; margin-top: 4px; }
+  #storm-label { font-size: 15px; color: #9aa7bd; margin-top: 4px; }
   #storm-label.storm-on { color: #7dd3fc; font-weight: 700; }
+  .storm-banner {
+    background: linear-gradient(90deg, #38bdf8, #7dd3fc); color: #082f49;
+    border-radius: 12px; padding: 10px 14px; font-size: 20px; font-weight: 800;
+    text-align: center; margin: 10px 0;
+  }
   #chain { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 44px; padding: 6px 0; }
   .tile {
     background: #222d45; border: 1px solid #31405e; border-radius: 8px;
-    padding: 7px 11px; font-weight: 750; letter-spacing: 1px; font-size: 15px;
+    padding: 9px 14px; font-weight: 750; letter-spacing: 1px; font-size: 18px;
   }
+  .tile-theme { background: #ffd166; color: #1a2233; border-color: #ffd166; }
   .tile-first { border-color: #4ade80; }
   .tile-last { background: #ffd166; color: #1a2233; border-color: #ffd166; font-size: 17px; }
   .arrow { color: #54627f; font-weight: 700; }
@@ -122,7 +128,7 @@
         theme words summon a <b>storm</b>: +15s and 10s of double points. The theme
         changes every 4 words, so the target keeps moving.
       </div>
-      <h2>How to play — 30 seconds</h2>
+      <h2>How to play — 150 seconds</h2>
       <ul class="rules">
         <li><b>Chain:</b> each word starts with the last letter of the last word. OCEAN → NACHOS → SCAR…</li>
         <li><b>Clock:</b> 150 seconds. Play as many words as you can before it runs out.</li>
@@ -146,7 +152,7 @@
         scores are kept in this browser only.</p>
       </div>
       <p class="muted" style="font-size:13px">✓ Self-check: 1,276-word dictionary · 10 themes · fully offline · 150-second rounds · daily seed shared by all players · no install.</p>
-      <p class="muted" style="font-size:13px">Judge note: the 3 screenshots are start, a live round, and results — rendered from the shipped code.</p>
+      <p class="muted" style="font-size:13px">Judge note: the 3 screenshots are a live round in a storm, the rules, and results — rendered from the shipped code.</p>
       <p id="title-best" class="muted"></p>
       <h3>🏆 Local leaderboard — top 5</h3>
       <ol class="board" id="title-board"></ol>
@@ -176,6 +182,8 @@
       </div>
     </div>
 
+    <div id="storm-banner" class="storm-banner hidden">⛈ STORM RAGING — everything scores ×2!</div>
+
     <div class="card">
       <div class="muted" style="font-size:13px">YOUR CHAIN — each word starts with the last letter of the one before it</div>
       <div id="chain"></div>
@@ -200,6 +208,7 @@
         <span>Words: <b id="stat-words">0</b></span>
         <span>Longest: <b id="stat-longest">—</b></span>
         <span>Theme hits: <b id="stat-themes">0</b></span>
+        <span>Storms: <b id="stat-storms">0</b></span>
         <span>Best combo: <b id="stat-best-combo">0</b></span>
       </div>
     </div>

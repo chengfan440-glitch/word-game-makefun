@@ -27,7 +27,8 @@ function playMoves(game, rng, count) {
 /**
  * Stage the named scene (start, play or end) and return the screen to show
  * and the game to render. The play scene is mid-round with a live chain, a
- * combo and a half-charged storm meter; the end scene is a finished round.
+ * combo and a storm raging, so the storm — the game's twist — is visible in
+ * the frame; the end scene is a finished round.
  */
 export function stageShot(name, rng, mode = 'daily') {
   if (name !== 'play' && name !== 'end') {
@@ -36,7 +37,14 @@ export function stageShot(name, rng, mode = 'daily') {
   const game = createGame(rng, mode);
   if (name === 'play') {
     playMoves(game, rng, 8);
-    tick(game, 54);
+    // Keep playing (theme words preferred) until a storm is raging, then
+    // stop almost at once so the shot catches it mid-storm.
+    let guard = 0;
+    while (game.stormTimeLeft <= 0 && guard < 12) {
+      if (!autopilot(game, rng)) break;
+      guard += 1;
+    }
+    tick(game, 2);
     return { screen: SCREEN_PLAY, game };
   }
   playMoves(game, rng, 14);

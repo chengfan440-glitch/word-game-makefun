@@ -30,12 +30,14 @@ export function createGame(rng, mode = 'daily') {
     combo: 0,
     bestCombo: 0,
     chain: [starter],
+    chainTheme: [false],
     used: new Set([starter]),
     themeOrder,
     themeIndex: 0,
     acceptedSinceTheme: 0,
     storm: 0,
     stormTimeLeft: 0,
+    storms: 0,
     timeLeft: ROUND_SECONDS,
     hintsUsed: 0,
     skipsUsed: 0,
@@ -70,12 +72,14 @@ function acceptWord(game, word, rng) {
   if (game.storm >= STORM_NEED) {
     game.storm = 0;
     game.stormTimeLeft = STORM_DOUBLE_SECONDS;
+    game.storms += 1;
     game.timeLeft = Math.min(game.timeLeft + STORM_BONUS_SECONDS, ROUND_SECONDS + 60);
     stormTriggered = true;
   }
   game.score += points;
   game.accepted += 1;
   game.chain.push(word);
+  game.chainTheme.push(inTheme);
   game.used.add(word);
   if (word.length > game.longest.length) game.longest = word;
   game.acceptedSinceTheme += 1;
@@ -99,6 +103,7 @@ function acceptWord(game, word, rng) {
   if (randomWordStartingWith(rng, letter, game.used) === null) {
     const fresh = randomStartWord(rng);
     game.chain.push(fresh);
+    game.chainTheme.push(false);
     game.used.add(fresh);
     game.deadEnd = true;
     game.feedback.text += ` Dead end on ${letter.toUpperCase()} — the storm drops a fresh word: ${fresh.toUpperCase()}!`;
@@ -143,6 +148,7 @@ export function skipWord(game, rng) {
   if (game.status !== 'play') return null;
   const fresh = randomStartWord(rng);
   game.chain.push(fresh);
+  game.chainTheme.push(false);
   game.used.add(fresh);
   game.combo = 0;
   game.skipsUsed += 1;
@@ -183,6 +189,7 @@ export function stats(game) {
     bestCombo: game.bestCombo,
     longest: game.longest,
     themeHits: game.themeHits,
+    storms: game.storms,
     hintsUsed: game.hintsUsed,
     skipsUsed: game.skipsUsed,
   };
